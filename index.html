@@ -52,6 +52,7 @@ input[type=search]{flex:1;min-width:160px;padding:8px 12px;border-radius:10px;bo
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 .toast.on{opacity:1}
 .note{font-size:12px;color:var(--mute);margin-top:30px;text-align:center}
+.project-heading{grid-column:1/-1;margin:18px 0 0;font-size:20px;letter-spacing:-.02em}.tabs{flex-wrap:wrap}.name{white-space:normal}.thumb{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -61,7 +62,7 @@ input[type=search]{flex:1;min-width:160px;padding:8px 12px;border-radius:10px;bo
     <div class="meter" id="meter"></div>
   </header>
   <div class="bar">
-    <div class="tabs" id="tabs"><button data-k="all" class="on">All</button><button data-k="2d">2D</button><button data-k="3d">3D</button></div>
+    <div class="tabs" id="tabs"><button data-k="all" class="on">All</button><button data-k="render">3D renders</button><button data-k="2d">2D artwork</button><button data-k="3d">3D models</button></div>
     <input type="search" id="q" placeholder="Search by name…">
   </div>
   
@@ -98,9 +99,10 @@ const share = r => {const u=new URL(location.href); u.hash=encodeURIComponent(r.
 
 function render(){
   const q = $('q').value.toLowerCase();
-  const list = rows.filter(r => (filter==='all'||r.kind===filter) && r.name.toLowerCase().includes(q));
-  const g = $('grid'); g.textContent = '';
+  const list = rows.filter(r => (filter==='all'||(filter==='render'?r.category==='render':r.kind===filter&&r.category!=='render')) && r.name.toLowerCase().includes(q));
+  const g = $('grid'); g.textContent = ''; let lastProject = null;
   list.forEach(r => {
+    if(r.project && r.project!==lastProject){const h=document.createElement('h2');h.className='project-heading';h.textContent=r.project;g.append(h);lastProject=r.project;}
     const c = document.createElement('div'); c.className='card'; c.tabIndex=0; c.setAttribute('role','button'); c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal(r);}};
     const th = document.createElement('div'); th.className='thumb';
     if (r.kind==='3d' && r.thumbnail){const i=document.createElement('img');i.src=new URL(r.thumbnail,document.baseURI).href;i.alt=r.name;th.append(i);}
@@ -112,7 +114,7 @@ function render(){
     const n = document.createElement('div'); n.className='name'; n.textContent=r.name;
     const inf = document.createElement('div'); inf.className='info';
     const a = document.createElement('span'); a.textContent=fmt(r.size);
-    const t = document.createElement('span'); t.className='tag'; t.textContent=r.kind.toUpperCase();
+    const t = document.createElement('span'); t.className='tag'; t.textContent=r.category==='render'?'3D render':r.kind.toUpperCase();
     inf.append(a,t); m.append(n,inf); c.append(th,m);
     c.onclick = () => openModal(r);
     g.append(c);
