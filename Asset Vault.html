@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Asset Vault</title>
+<meta name="claude:search" content="Asset Vault is a personal hosting library for 2D and 3D assets. Upload images, SVGs, videos, PDFs and 3D models (GLB, GLTF, OBJ, STL), browse them in a filterable grid, preview 3D models in an orbit viewer, copy hosted links and download files. Looks like a dark gallery or media library.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f2;--surface:#fff;--ink:#1b1b1f;--mute:#6b6b75;--line:#e3e1dc;--accent:#5b4bdb;--accent-ink:#fff;--danger:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121216;--surface:#1c1c22;--ink:#ecebf1;--mute:#9a99a6;--line:#2c2c35;--accent:#8b7dff;--accent-ink:#121216;--danger:#ff7a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121216;--surface:#1c1c22;--ink:#ecebf1;--mute:#9a99a6;--line:#2c2c35;--accent:#8b7dff;--accent-ink:#121216;--danger:#ff7a6b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:13px;margin-top:2px}
+.meter{font-size:12px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:var(--mute);padding:6px 14px;border-radius:8px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--accent-ink)}
+input[type=search]{flex:1;min-width:160px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:10px;font:inherit;cursor:pointer}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.d{color:var(--danger)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--mute);margin-bottom:22px;background:var(--surface);cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--ink)}
+.drop b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card:hover{border-color:var(--accent)}
+.thumb{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/16px 16px;overflow:hidden}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:contain}
+.glyph{font-size:34px;font-weight:700;color:var(--accent);background:var(--surface);padding:8px 14px;border-radius:10px}
+.meta{padding:10px 12px}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
+.empty{text-align:center;color:var(--mute);padding:50px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.panel{background:var(--surface);border-radius:16px;width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.panel .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.stage{height:min(62vh,560px);background:var(--bg);position:relative;display:flex;align-items:center;justify-content:center;overflow:auto}
+.stage img,.stage video{max-width:100%;max-height:100%}
+.stage iframe{width:100%;height:100%;border:0}
+.stage canvas{width:100%;height:100%;display:block}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+.note{font-size:12px;color:var(--mute);margin-top:30px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Asset Vault</h1><div class="sub">Your hosted 2D &amp; 3D assets, one link each.</div></div>
+    <div class="meter" id="meter"></div>
+  </header>
+  <div class="bar">
+    <div class="tabs" id="tabs"><button data-k="all" class="on">All</button><button data-k="2d">2D</button><button data-k="3d">3D</button></div>
+    <input type="search" id="q" placeholder="Search by name…">
+  </div>
+  <div class="drop" id="drop"><b>Drop files here</b> or click to upload<br><span style="font-size:12px">2D: PNG, JPG, WebP, GIF, SVG, MP4, WebM, PDF · 3D: GLB, GLTF (self-contained), OBJ, STL · up to about 24 MB each</span></div>
+  <input type="file" id="file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.webm,.pdf,.glb,.gltf,.obj,.stl">
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>Nothing here yet.</div>
+  <div class="note" id="note"></div>
+</div>
+
+<div class="modal" id="modal"><div class="panel">
+  <div class="top"><b id="mname" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="btn" id="mclose">Close</button></div>
+  <div class="stage" id="stage"></div>
+  <div class="acts">
+    <button class="btn p" id="bcopy">Copy link</button>
+    <button class="btn" id="bdl">Download</button>
+    <button class="btn d" id="bdel" hidden>Delete</button>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/STLLoader.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const EXT3D = ['glb','gltf','obj','stl'];
+let db = null, assets = null, dl = null, rows = [], filter = 'all', cur = null, three = null;
+const ext = n => (n.split('.').pop() || '').toLowerCase();
+const fmt = b => b > 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB';
+const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),2200); };
+const url = r => location.origin + '/_blob/' + r.blob;
+
+function render(){
+  const q = $('q').value.toLowerCase();
+  const list = rows.filter(r => (filter==='all'||r.kind===filter) && r.name.toLowerCase().includes(q));
+  const g = $('grid'); g.textContent = '';
+  list.forEach(r => {
+    const c = document.createElement('div'); c.className='card';
+    const th = document.createElement('div'); th.className='thumb';
+    if (r.kind==='3d'){ const s=document.createElement('span'); s.className='glyph'; s.textContent='3D'; th.append(s); }
+    else if (r.mime.startsWith('video/')){ const v=document.createElement('video'); v.src='/_blob/'+r.blob; v.muted=true; v.preload='metadata'; th.append(v); }
+    else if (r.mime==='application/pdf'){ const s=document.createElement('span'); s.className='glyph'; s.textContent='PDF'; th.append(s); }
+    else { const i=document.createElement('img'); i.src='/_blob/'+r.blob; i.loading='lazy'; i.alt=r.name; th.append(i); }
+    const m = document.createElement('div'); m.className='meta';
+    const n = document.createElement('div'); n.className='name'; n.textContent=r.name;
+    const inf = document.createElement('div'); inf.className='info';
+    const a = document.createElement('span'); a.textContent=fmt(r.size);
+    const t = document.createElement('span'); t.className='tag'; t.textContent=r.kind.toUpperCase();
+    inf.append(a,t); m.append(n,inf); c.append(th,m);
+    c.onclick = () => openModal(r);
+    g.append(c);
+  });
+  $('empty').hidden = list.length>0;
+  const total = rows.reduce((s,r)=>s+r.size,0);
+  $('meter').textContent = rows.length + ' assets · ' + fmt(total);
+}
+
+function b64(buf){ let s='',u=new Uint8Array(buf); for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function unb64(t){ const s=atob(t.trim()), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+
+async function upload(files){
+  if(!assets || !db){ toast('Uploading needs editor access'); return; }
+  for (const f of files){
+    const e = ext(f.name), is3d = EXT3D.includes(e);
+    try{
+      let blob = f;
+      if (is3d){ blob = new Blob([b64(await f.arrayBuffer())], {type:'text/plain'}); }
+      toast('Uploading ' + f.name + '…');
+      const res = await assets.upload(blob);
+      await db.collection('assets').doc(res.id).set({name:f.name, kind:is3d?'3d':'2d', ext:e, mime:f.type||'application/octet-stream', size:f.size, blob:res.id, ts:Date.now()});
+      toast('Uploaded ' + f.name);
+    }catch(err){ toast((err && (err.code||err.message)) ? 'Failed: ' + (err.code||err.message) : 'Upload failed'); }
+  }
+}
+
+async function getBytes(r){
+  const res = await fetch('/_blob/' + r.blob);
+  if (r.kind==='3d') return unb64(await res.text());
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+function closeModal(){
+  $('modal').classList.remove('open');
+  if(three){ cancelAnimationFrame(three.raf); three.ro.disconnect(); three.r.dispose(); three=null; }
+  $('stage').textContent=''; cur=null;
+}
+
+async function openModal(r){
+  cur = r; $('mname').textContent = r.name; $('modal').classList.add('open');
+  $('bdel').hidden = !assets;
+  const st = $('stage'); st.textContent='';
+  if (r.kind==='2d'){
+    let el;
+    if (r.mime.startsWith('video/')){ el=document.createElement('video'); el.controls=true; el.src='/_blob/'+r.blob; }
+    else if (r.mime==='application/pdf'){ el=document.createElement('iframe'); el.src='/_blob/'+r.blob; }
+    else { el=document.createElement('img'); el.src='/_blob/'+r.blob; el.alt=r.name; }
+    st.append(el); return;
+  }
+  st.textContent='Loading model…';
+  try{
+    const bytes = await getBytes(r);
+    if(cur!==r) return;
+    st.textContent='';
+    view3d(r, bytes);
+  }catch(e){ st.textContent='Could not load this model.'; }
+}
+
+function view3d(r, bytes){
+  const st = $('stage');
+  const renderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  st.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(45,1,0.01,10000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x444455,1.1));
+  const dir = new THREE.DirectionalLight(0xffffff,1.1); dir.position.set(3,6,4); scene.add(dir);
+  const mat = new THREE.MeshStandardMaterial({color:0xb9b4ff,roughness:.5,metalness:.1});
+  let obj;
+  const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+  if (r.ext==='glb') { new THREE.GLTFLoader().parse(buf,'',g=>place(g.scene),()=>st.textContent='Model failed to parse.'); }
+  else if (r.ext==='gltf') { new THREE.GLTFLoader().parse(new TextDecoder().decode(bytes),'',g=>place(g.scene),()=>st.textContent='Model failed to parse.'); }
+  else if (r.ext==='obj') { const o=new THREE.OBJLoader().parse(new TextDecoder().decode(bytes)); o.traverse(c=>{if(c.isMesh)c.material=mat}); place(o); }
+  else { const geo=new THREE.STLLoader().parse(buf); geo.computeVertexNormals(); place(new THREE.Mesh(geo,mat)); }
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping=true; ctl.autoRotate=true; ctl.autoRotateSpeed=1.2;
+  ctl.addEventListener('start',()=>ctl.autoRotate=false);
+  function place(o){
+    obj=o; const box=new THREE.Box3().setFromObject(o), c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3()).length()||1;
+    o.position.sub(c); scene.add(o);
+    cam.position.set(s*.8,s*.55,s*.9); cam.near=s/1000; cam.far=s*100; cam.updateProjectionMatrix(); ctl.update();
+    const grid=new THREE.GridHelper(s*1.6,16,0x888888,0x444444); grid.position.y=-s*.5; scene.add(grid);
+  }
+  const fit=()=>{const w=st.clientWidth,h=st.clientHeight; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();};
+  const ro=new ResizeObserver(fit); ro.observe(st); fit();
+  const h=document.createElement('div'); h.className='hint'; h.textContent='Drag to orbit · scroll to zoom · right-drag to pan'; st.append(h);
+  three={r:renderer,ro,raf:0};
+  (function loop(){ three.raf=requestAnimationFrame(loop); ctl.update(); renderer.render(scene,cam); })();
+}
+
+$('mclose').onclick = closeModal;
+$('modal').onclick = e => { if(e.target===$('modal')) closeModal(); };
+$('bcopy').onclick = async () => { if(!cur) return; try{ await navigator.clipboard.writeText(url(cur)); toast('Link copied'); }catch(e){ prompt && toast(url(cur)); } };
+$('bdl').onclick = async () => {
+  if(!cur) return;
+  if(!dl){ toast('Download unavailable here'); return; }
+  try{ const b=await getBytes(cur); await dl.save({filename:cur.name, data:new Blob([b],{type:cur.mime})}); }catch(e){ toast('Download cancelled'); }
+};
+$('bdel').onclick = async () => {
+  if(!cur || !assets || !db) return;
+  if($('bdel').dataset.sure!==cur.blob){ $('bdel').dataset.sure=cur.blob; $('bdel').textContent='Click again to delete'; return; }
+  const r=cur; $('bdel').dataset.sure=''; $('bdel').textContent='Delete';
+  try{ await db.collection('assets').doc(r.blob).delete(); await assets.delete(r.blob); closeModal(); toast('Deleted'); }catch(e){ toast('Delete failed'); }
+};
+$('tabs').onclick = e => { const k=e.target.dataset.k; if(!k) return; filter=k; [...$('tabs').children].forEach(b=>b.classList.toggle('on',b===e.target)); render(); };
+$('q').oninput = render;
+const drop=$('drop');
+drop.onclick=()=>$('file').click();
+$('file').onchange=e=>{ upload([...e.target.files]); e.target.value=''; };
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>upload([...e.dataTransfer.files]));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+(async () => {
+  if(!window.claude){ $('note').textContent='Open this page in Claude to load your library.'; drop.hidden=true; return; }
+  try{ db = await claude.use('db'); assets = await claude.use('assets'); dl = await claude.use('downloads'); }catch(e){}
+  if(!assets) drop.hidden = true;
+  if(!db){ $('note').textContent='Sign in to see this library.'; return; }
+  const timer = setTimeout(()=>{ $('note').textContent='Still loading…'; }, 10000);
+  db.collection('assets').onSnapshot(snap => {
+    clearTimeout(timer); $('note').textContent='';
+    rows = snap.docs.map(d=>d.data()).filter(x=>x && x.blob).sort((a,b)=>b.ts-a.ts);
+    render();
+  }, () => { clearTimeout(timer); $('note').textContent='Could not load the library.'; });
+})();
+render();
+</script>
+</body>
+</html>
